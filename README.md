@@ -1,5 +1,7 @@
 # Vorticity Budget Analysis for ACCESS-S2
 
+> **TC Senyar case study (AIFS vs ERA5):** a separate, self-contained pipeline lives in [`tc_senyar/`](tc_senyar/AGENTS.md). Start at `tc_senyar/AGENTS.md`.
+
 This repository contains scripts for computing and analyzing vorticity and vorticity budget diagnostics from ACCESS-S2 subseasonal-to-seasonal (S2S) hindcast data.
 
 ## Directory Structure

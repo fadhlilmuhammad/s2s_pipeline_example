@@ -1,0 +1,6 @@
+stages/*/output/**/*.nc
+stages/*/output/**/*.grib2
+stages/*/output/**/*.idx
+stages/01_fetch/output/ibtracs/*.csv
+__pycache__/
+.pytest_cache/
