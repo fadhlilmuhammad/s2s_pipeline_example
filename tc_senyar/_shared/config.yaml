@@ -1,0 +1,71 @@
+# TC Senyar vorticity budget: the one configuration file every stage reads.
+# Lines tagged "GUESS" are first-version assumptions waiting for Azra to confirm.
+# Paths: relative paths are relative to the workspace root (tc_senyar/).
+
+case:
+  name: senyar
+  # Senyar formed in the Strait of Malacca on 25 Nov 2025, landfall N Sumatra ~26 Nov,
+  # crossed Peninsular Malaysia, regenerated as 34W in the South China Sea, dissipated 30 Nov.
+  start: "2025-11-20T00"          # GUESS: analysis window start (pre-genesis spin-up)
+  end:   "2025-12-01T00"          # GUESS: analysis window end
+  ibtracs_name: SENYAR            # name to look up in IBTrACS
+  ibtracs_sid: null               # set this if the name lookup is ambiguous
+
+domain:                           # subset applied in 02_standardise
+  lat: [-10.0, 25.0]              # GUESS
+  lon: [80.0, 125.0]              # GUESS
+
+levels_hpa: [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200]   # GUESS: common set in AIFS/ERA5
+track_level_hpa: 850              # level whose vorticity maximum defines the model storm centre
+
+tracker:
+  smooth_km: 150                  # GUESS: smoothing radius before finding the vorticity max
+  search_radius_km: 400           # GUESS: how far the centre may jump between output times
+  first_guess: ibtracs            # ibtracs | point
+  first_guess_point: [5.5, 97.5]  # GUESS: lat, lon used when first_guess = point or IBTrACS lacks a time
+
+storm_average:
+  radii_km: [200, 500]            # GUESS: inner core and outer circulation
+  storm_relative: true            # also report the tendency following the storm (adds c . grad(zeta))
+
+budget:
+  time_derivative: centred        # centred | backward (the old NCL used backward)
+
+sources:
+  aifs:
+    enabled: true
+    label: ECMWF AIFS Single
+    kind: forecast
+    # GUESS: which AIFS runs to analyse. 00 UTC daily from 5 days before genesis.
+    inits: ["2025-11-20T00", "2025-11-21T00", "2025-11-22T00", "2025-11-23T00", "2025-11-24T00", "2025-11-25T00"]
+    members: [null]               # AIFS Single is deterministic; AIFS ENS would list members here
+    max_step_h: 240
+    step_h: 6
+    fetch: ecmwf_opendata         # ECMWF open-data archive on AWS (needs `ecmwf-opendata` + `cfgrib`)
+    raw_dir: stages/01_fetch/output/aifs
+    file_pattern: "aifs_{init:%Y%m%d%H}.grib2"
+    varnames: {u: u, v: v, w: w, t: t}
+    w_units: Pa s-1               # AIFS w is omega
+
+  obs:
+    enabled: true                 # reference for AIFS (Azra, 10 Dec 2026)
+    label: ERA5
+    kind: analysis
+    inits: [null]
+    members: [null]
+    fetch: gadi_inplace           # or cds (needs `cdsapi` and a CDS key)
+    # Gadi rt52 hourly ERA5 at 0.25 deg; we keep every 6th hour to match AIFS.
+    file_pattern: "/g/data/rt52/era5/pressure-levels/reanalysis/{var}/{time:%Y}/{var}_era5_oper_pl_{time:%Y%m}01-{time:%Y%m}{days_in_month:02d}.nc"  # GUESS
+    varnames: {u: u, v: v, w: w, t: t}
+    level_coord: level
+    w_units: Pa s-1
+    hours: [0, 6, 12, 18]
+    raw_dir: stages/01_fetch/output/obs     # used only when fetch = cds
+
+  ibtracs:
+    url: "https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.last3years.list.v04r01.csv"
+    raw_file: stages/01_fetch/output/ibtracs/ibtracs_last3years.csv
+
+checks:
+  max_obs_track_error_km: 250     # GUESS: 03_track fails if the ERA5 centre is further than this from IBTrACS on average
+  max_residual_ratio: 1.5         # GUESS: 05 fails if RMS residual / RMS of the largest term exceeds this (850 hPa, inner radius)

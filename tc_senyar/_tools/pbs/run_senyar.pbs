@@ -1,0 +1,19 @@
+#!/bin/bash
+# Gadi job: run the whole TC Senyar pipeline (AIFS + ERA5). Submit from tc_senyar/: qsub _tools/pbs/run_senyar.pbs
+#PBS -q normalbw
+#PBS -l ncpus=4
+#PBS -l walltime=02:00:00
+#PBS -l mem=48gb
+#PBS -l wd
+#PBS -l storage=scratch/v46+gdata/v46+gdata/rt52+gdata/hh5
+# GUESS: project codes copied from main_vorticity_budget_s2s.sh; trim to what this job uses.
+# Note: AIFS fetch needs internet, which Gadi compute nodes lack. Run `python _tools/senyar.py fetch`
+# on a login node (or copyq) first; this job then runs from standardise on.
+
+module use /g/data/hh5/public/modules
+module load conda/analysis3   # xarray, scipy, matplotlib, cfgrib, pyyaml
+
+set -e
+for stage in standardise track budget average plots; do
+    python _tools/senyar.py "$stage"
+done
